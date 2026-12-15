@@ -1,14 +1,14 @@
 :root {
-  --bg-app: #0f1116;
-  --bg-panel: #171a21;
-  --bg-elevated: #1f242e;
-  --border-subtle: #2a303d;
-  --text-main: #f1f5f9;
-  --text-muted: #94a3b8;
+  --bg-app: #09090b;
+  --bg-panel: #111114;
+  --bg-elevated: #18181b;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --text-main: #fafafa;
+  --text-muted: #a1a1aa;
   --accent: #3b82f6;
   --accent-hover: #2563eb;
   --danger: #ef4444;
-  --radius: 10px;
+  --radius: 8px;
 }
 
 * { box-sizing: border-box; }
@@ -146,7 +146,43 @@ html, body {
   border-right: none;
   border-left: 1px solid var(--border-subtle);
   overflow-y: auto;
-  padding: 12px;
+  padding: 8px 12px;
+}
+
+.inspector-group {
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 6px 0;
+}
+
+.inspector-group:last-child {
+  border-bottom: none;
+}
+
+.inspector-group > summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+  padding: 6px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+
+.inspector-group > summary::after {
+  content: "+";
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.inspector-group[open] > summary::after {
+  content: "−";
+}
+
+.inspector-body {
+  padding: 6px 0 8px 0;
 }
 
 .tab-rail {

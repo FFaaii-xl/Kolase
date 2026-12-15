@@ -16,10 +16,7 @@
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark">KS</span>
-        <div class="brand-text">
-          <strong>Kolase Studio</strong>
-          <span class="badge-rust">100% Rust WASM</span>
-        </div>
+        <strong>Kolase Studio</strong>
       </div>
 
       <div class="title-bar-group">
@@ -228,88 +225,94 @@
         </div>
       </section>
 
-      <!-- Right Inspector: Grid Geometry + Selected Cell -->
+      <!-- Right Inspector: Clean Collapsible Sections -->
       <aside class="right-inspector">
-        <div class="panel-section">
-          <h3>Grid &amp; Frame</h3>
-          <label class="slider-row">
-            <span>Spacing <strong id="gap-val">16px</strong></span>
-            <input id="gap-range" type="range" min="0" max="64" value="16" />
-          </label>
-          <label class="slider-row">
-            <span>Outer Margin <strong id="margin-val">24px</strong></span>
-            <input id="margin-range" type="range" min="0" max="96" value="24" />
-          </label>
-          <label class="slider-row">
-            <span>Corner Radius <strong id="radius-val">18px</strong></span>
-            <input id="radius-range" type="range" min="0" max="64" value="18" />
-          </label>
-          <label class="slider-row">
-            <span>Border <strong id="border-val">0px</strong></span>
-            <input id="border-range" type="range" min="0" max="20" value="0" />
-          </label>
-          <div class="row-2">
-            <label class="field-label">
-              <span>Border Color</span>
-              <input id="border-color" type="color" value="#FFFFFF" class="color-ctrl" />
+        <details class="inspector-group" open>
+          <summary>Grid &amp; Frame</summary>
+          <div class="inspector-body">
+            <label class="slider-row">
+              <span>Spacing <strong id="gap-val">16px</strong></span>
+              <input id="gap-range" type="range" min="0" max="64" value="16" />
             </label>
-            <label class="field-label">
-              <span>Global Shape</span>
-              <select id="global-shape-select" class="input-ctrl"></select>
+            <label class="slider-row">
+              <span>Outer Margin <strong id="margin-val">24px</strong></span>
+              <input id="margin-range" type="range" min="0" max="96" value="24" />
+            </label>
+            <label class="slider-row">
+              <span>Corner Radius <strong id="radius-val">18px</strong></span>
+              <input id="radius-range" type="range" min="0" max="64" value="18" />
+            </label>
+            <label class="slider-row">
+              <span>Border <strong id="border-val">0px</strong></span>
+              <input id="border-range" type="range" min="0" max="20" value="0" />
+            </label>
+            <div class="row-2">
+              <label class="field-label">
+                <span>Border Color</span>
+                <input id="border-color" type="color" value="#FFFFFF" class="color-ctrl" />
+              </label>
+              <label class="field-label">
+                <span>Global Shape</span>
+                <select id="global-shape-select" class="input-ctrl"></select>
+              </label>
+            </div>
+            <label class="slider-row">
+              <span>Drop Shadow <strong id="shadow-val">0px</strong></span>
+              <input id="shadow-range" type="range" min="0" max="40" value="0" />
             </label>
           </div>
-          <label class="slider-row">
-            <span>Drop Shadow <strong id="shadow-val">0px</strong></span>
-            <input id="shadow-range" type="range" min="0" max="40" value="0" />
-          </label>
-        </div>
+        </details>
 
-        <div class="panel-section">
-          <h3>Selected Cell</h3>
-          <div class="row-2">
-            <button id="btn-split-h" type="button" class="btn-secondary">Split H ◫</button>
-            <button id="btn-split-v" type="button" class="btn-secondary">Split V ⊟</button>
+        <details class="inspector-group" open>
+          <summary>Selected Cell</summary>
+          <div class="inspector-body">
+            <div class="row-2">
+              <button id="btn-split-h" type="button" class="btn-secondary">Split H ◫</button>
+              <button id="btn-split-v" type="button" class="btn-secondary">Split V ⊟</button>
+            </div>
+            <div class="row-2" style="margin-top:6px;">
+              <button id="btn-swap-mode" type="button" class="btn-ghost">⇄ Swap Cell</button>
+              <button id="btn-delete-cell" type="button" class="btn-ghost danger">Remove Cell</button>
+            </div>
+
+            <label class="field-label" style="margin-top:10px;">
+              <span>Cell Shape Override</span>
+              <select id="cell-shape-select" class="input-ctrl"></select>
+            </label>
+
+            <label class="slider-row">
+              <span>Zoom <strong id="cell-zoom-val">100%</strong></span>
+              <input id="cell-zoom-range" type="range" min="0.4" max="3.5" step="0.05" value="1" />
+            </label>
+            <label class="slider-row">
+              <span>Rotate <strong id="cell-rotate-val">0°</strong></span>
+              <input id="cell-rotate-range" type="range" min="-180" max="180" step="1" value="0" />
+            </label>
+            <div class="row-2">
+              <button id="btn-flip-x" type="button" class="btn-ghost">Flip H</button>
+              <button id="btn-flip-y" type="button" class="btn-ghost">Flip V</button>
+            </div>
           </div>
-          <div class="row-2" style="margin-top:6px;">
-            <button id="btn-swap-mode" type="button" class="btn-ghost">⇄ Swap Cell</button>
-            <button id="btn-delete-cell" type="button" class="btn-ghost danger">Remove Cell</button>
+        </details>
+
+        <details class="inspector-group">
+          <summary>Filters &amp; Tone</summary>
+          <div class="inspector-body">
+            <div id="filter-presets-wrap" class="filter-chips"></div>
+            <label class="slider-row" style="margin-top:8px;">
+              <span>Brightness</span>
+              <input id="filter-brightness" type="range" min="50" max="160" value="100" />
+            </label>
+            <label class="slider-row">
+              <span>Contrast</span>
+              <input id="filter-contrast" type="range" min="50" max="160" value="100" />
+            </label>
+            <label class="slider-row">
+              <span>Saturation</span>
+              <input id="filter-saturate" type="range" min="0" max="200" value="100" />
+            </label>
           </div>
-
-          <label class="field-label" style="margin-top:10px;">
-            <span>Cell Shape Override</span>
-            <select id="cell-shape-select" class="input-ctrl"></select>
-          </label>
-
-          <label class="slider-row">
-            <span>Zoom <strong id="cell-zoom-val">100%</strong></span>
-            <input id="cell-zoom-range" type="range" min="0.4" max="3.5" step="0.05" value="1" />
-          </label>
-          <label class="slider-row">
-            <span>Rotate <strong id="cell-rotate-val">0°</strong></span>
-            <input id="cell-rotate-range" type="range" min="-180" max="180" step="1" value="0" />
-          </label>
-          <div class="row-2">
-            <button id="btn-flip-x" type="button" class="btn-ghost">Flip H</button>
-            <button id="btn-flip-y" type="button" class="btn-ghost">Flip V</button>
-          </div>
-        </div>
-
-        <div class="panel-section">
-          <h3>Filters &amp; Tone</h3>
-          <div id="filter-presets-wrap" class="filter-chips"></div>
-          <label class="slider-row" style="margin-top:8px;">
-            <span>Brightness</span>
-            <input id="filter-brightness" type="range" min="50" max="160" value="100" />
-          </label>
-          <label class="slider-row">
-            <span>Contrast</span>
-            <input id="filter-contrast" type="range" min="50" max="160" value="100" />
-          </label>
-          <label class="slider-row">
-            <span>Saturation</span>
-            <input id="filter-saturate" type="range" min="0" max="200" value="100" />
-          </label>
-        </div>
+        </details>
       </aside>
     </main>
   </div>
