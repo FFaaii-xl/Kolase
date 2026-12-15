@@ -647,6 +647,7 @@ fn rebuild_photo_tray(state: &SharedState) {
             let is_used = used_ids.contains(pid);
             let item = document().create_element("div").unwrap();
             item.set_class_name(if is_used { "tray-item used" } else { "tray-item" });
+            item.set_attribute("draggable", "true").ok();
             let used_badge = if is_used {
                 r#"<span class="tray-used-badge" title="Used in current collage">✓</span>"#
             } else {
@@ -680,6 +681,15 @@ fn rebuild_photo_tray(state: &SharedState) {
             }) as Box<dyn FnMut()>);
             let _ = item.add_event_listener_with_callback("click", cb.as_ref().unchecked_ref());
             cb.forget();
+
+            let pid_drag = pid.clone();
+            let drag_cb = Closure::wrap(Box::new(move |ev: DragEvent| {
+                if let Some(dt) = ev.data_transfer() {
+                    let _ = dt.set_data("text/x-kolase-photo", &pid_drag);
+                }
+            }) as Box<dyn FnMut(DragEvent)>);
+            let _ = item.add_event_listener_with_callback("dragstart", drag_cb.as_ref().unchecked_ref());
+            drag_cb.forget();
 
             let _ = tray.append_child(&item);
         }
@@ -858,6 +868,102 @@ fn export_collage(state: &SharedState) {
         a.click();
         show_toast(&format!("Saved: {filename}"));
     }
+}
+
+fn export_all_collages(state: &SharedState) {
+    let (projects, photos, total) = {
+        let mut st = state.borrow_mut();
+        let cur = st.active_idx;
+        if cur < st.projects.len() {
+            st.projects[cur] = st.project.clone();
+        }
+        (st.projects.clone(), st.photo_images_map(), st.projects.len())
+    };
+
+    let scale: f64 = select_el("export-scale")
+        .and_then(|s| s.value().parse().ok())
+        .unwrap_or(2.0);
+    let ext = select_el("export-format")
+        .map(|s| s.value())
+        .unwrap_or_else(|| "png".to_string());
+    let mime = match ext.as_str() {
+        "jpg" | "jpeg" => "image/jpeg",
+        "webp" => "image/webp",
+        _ => "image/png",
+    };
+
+    for (idx, proj) in projects.iter().enumerate() {
+        let base_title = if total > 1 {
+            format!("{} - {}", proj.title.text.trim(), idx + 1)
+        } else {
+            proj.title.text.clone()
+        };
+        let filename = format_export_filename(&base_title, &ext);
+
+        let out_canvas = document()
+            .create_element("canvas")
+            .unwrap()
+            .dyn_into::<HtmlCanvasElement>()
+            .unwrap();
+        out_canvas.set_width((proj.canvas_w as f64 * scale).round() as u32);
+        out_canvas.set_height((proj.canvas_h as f64 * scale).round() as u32);
+
+        let ctx = out_canvas
+            .get_context("2d")
+            .unwrap()
+            .unwrap()
+            .dyn_into::<CanvasRenderingContext2d>()
+            .unwrap();
+
+        let opts = RenderOptions {
+            interactive: false,
+            selected_cell_id: None,
+            selected_text_id: None,
+            selected_sticker_id: None,
+            hovered_divider: None,
+            scale,
+        };
+        render_collage(&ctx, proj, &photos, &opts);
+
+        let data_url = out_canvas.to_data_url_with_type(mime).unwrap_or_default();
+        if !data_url.is_empty() {
+            let a = document()
+                .create_element("a")
+                .unwrap()
+                .dyn_into::<HtmlAnchorElement>()
+                .unwrap();
+            a.set_href(&data_url);
+            a.set_download(&filename);
+            a.click();
+        }
+    }
+    show_toast(&format!("Saved {total} collage(s)"));
+}
+
+fn reset_project(state: &SharedState) {
+    {
+        let mut st = state.borrow_mut();
+        st.photos.clear();
+        st.photo_order.clear();
+        let fresh = CollageProject::default();
+        st.project = fresh.clone();
+        st.projects = vec![fresh];
+        st.active_idx = 0;
+        st.selected_cell_id = st.project.layout.first_cell_id();
+        st.selected_text_id = None;
+        st.selected_sticker_id = None;
+        st.history.clear();
+        st.redo_stack.clear();
+        if let Some(storage) = AppState::storage() {
+            let _ = storage.remove_item(DRAFT_STORAGE_KEY);
+        }
+    }
+    rebuild_collage_tabs(state);
+    rebuild_photo_tray(state);
+    rebuild_template_gallery(state);
+    sync_controls_from_state(state);
+    render_stage(state);
+    show_toast("Project reset");
 }
 
 fn canvas_coords(canvas: &HtmlCanvasElement, client_x: f64, client_y: f64) -> (f64, f64) {
@@ -1362,6 +1468,14 @@ fn wire_ui_controls(state: &SharedState) {
         let st_clone = state.clone();
         on_click("btn-export", move || export_collage(&st_clone));
     }
+    {
+        let st_clone = state.clone();
+        on_click("btn-export-all", move || export_all_collages(&st_clone));
+    }
+    {
+        let st_clone = state.clone();
+        on_click("btn-reset-project", move || reset_project(&st_clone));
+    }
 
     // Undo / Redo
     {
@@ -1828,6 +1942,35 @@ fn wire_ui_controls(state: &SharedState) {
         let drop_cb = Closure::wrap(Box::new(move |ev: DragEvent| {
             ev.prevent_default();
             if let Some(dt) = ev.data_transfer() {
+                if let Ok(pid) = dt.get_data("text/x-kolase-photo") {
+                    if !pid.is_empty() {
+                        if let Some(canvas) =
+                            el("collage-canvas").and_then(|e| e.dyn_into::<HtmlCanvasElement>().ok())
+                        {
+                            let (px, py) =
+                                canvas_coords(&canvas, ev.client_x() as f64, ev.client_y() as f64);
+                            let mut st = st_clone.borrow_mut();
+                            let target_cid = st
+                                .last_layout
+                                .as_ref()
+                                .and_then(|l| l.cells.iter().find(|c| c.rect.contains(px, py)))
+                                .map(|c| c.id.clone());
+                            if let Some(cid) = target_cid {
+                                st.push_history();
+                                if let Some(cell) = st.project.layout.find_cell_mut(&cid) {
+                                    cell.photo_id = Some(pid);
+                                    cell.reset_transform();
+                                }
+                                st.selected_cell_id = Some(cid);
+                                drop(st);
+                                rebuild_photo_tray(&st_clone);
+                                sync_controls_from_state(&st_clone);
+                                render_stage(&st_clone);
+                                return;
+                            }
+                        }
+                    }
+                }
                 if let Some(files) = dt.files() {
                     for i in 0..files.length() {
                         if let Some(f) = files.get(i) {
