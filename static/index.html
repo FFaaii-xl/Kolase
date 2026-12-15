@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kolase Studio — Rust WASM Photo Collage</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b82f6'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-weight='700' font-size='14' fill='white'%3EKS%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- Top Bar: Brand + Pre-defined Collage Title + Export -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">KS</span>
+        <div class="brand-text">
+          <strong>Kolase Studio</strong>
+          <span class="badge-rust">100% Rust WASM</span>
+        </div>
+      </div>
+
+      <div class="title-bar-group">
+        <label for="collage-title-input" class="title-label">Collage Title</label>
+        <input
+          id="collage-title-input"
+          type="text"
+          class="title-input"
+          placeholder="Define collage title before saving..."
+          value="My Photo Collage"
+        />
+        <span id="export-filename-preview" class="filename-pill" title="Output filename">My Photo Collage.png</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-undo" type="button" class="btn-ghost" title="Undo (Ctrl+Z)">Undo</button>
+        <button id="btn-redo" type="button" class="btn-ghost" title="Redo (Ctrl+Y)">Redo</button>
+        <select id="export-scale" class="select-sm" title="Export resolution">
+          <option value="1">1× Standard</option>
+          <option value="2" selected>2× HD</option>
+          <option value="3">3× Print</option>
+        </select>
+        <select id="export-format" class="select-sm" title="Image format">
+          <option value="png" selected>PNG</option>
+          <option value="jpg">JPG</option>
+          <option value="webp">WebP</option>
+        </select>
+        <button id="btn-export" type="button" class="btn-primary">Save Image</button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Studio Workspace -->
+    <main class="workspace">
+      <!-- Left Rail: Tool Tabs & Panels -->
+      <aside class="left-rail">
+        <nav class="tab-rail">
+          <button type="button" class="tab-btn active" data-tab="panel-templates">Layouts</button>
+          <button type="button" class="tab-btn" data-tab="panel-title">Title</button>
+          <button type="button" class="tab-btn" data-tab="panel-bg">Canvas</button>
+          <button type="button" class="tab-btn" data-tab="panel-overlays">Text &amp; Art</button>
+          <button type="button" class="tab-btn" data-tab="panel-presets">Presets</button>
+        </nav>
+
+        <div class="panel-body">
+          <!-- Templates Panel -->
+          <section id="panel-templates" class="tab-panel active">
+            <div class="panel-section">
+              <div class="section-head">
+                <h3>Smart Suggestions</h3>
+                <span id="photo-count-badge" class="muted-pill">0 photos</span>
+              </div>
+              <div id="smart-templates-grid" class="templates-grid"></div>
+            </div>
+
+            <div class="panel-section">
+              <h3>All Templates</h3>
+              <div id="templates-grid" class="templates-grid"></div>
+            </div>
+          </section>
+
+          <!-- Title Banner Panel -->
+          <section id="panel-title" class="tab-panel">
+            <div class="panel-section">
+              <h3>Title Banner on Image</h3>
+              <p class="muted-hint">Your collage title always sets the saved filename. Optionally render it directly onto the collage:</p>
+              <label class="field-label">
+                <span>Placement</span>
+                <select id="title-placement-select" class="input-ctrl">
+                  <option value="off">Filename Only (Hidden)</option>
+                  <option value="top_header">Top Header Bar</option>
+                  <option value="bottom_footer">Bottom Footer Bar</option>
+                  <option value="floating_badge">Floating Pill Badge</option>
+                </select>
+              </label>
+              <div class="row-2">
+                <label class="field-label">
+                  <span>Bar Color</span>
+                  <input id="title-bar-color" type="color" value="#FFFFFF" class="color-ctrl" />
+                </label>
+                <label class="field-label">
+                  <span>Text Color</span>
+                  <input id="title-text-color" type="color" value="#181A1F" class="color-ctrl" />
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <!-- Canvas & Background Panel -->
+          <section id="panel-bg" class="tab-panel">
+            <div class="panel-section">
+              <h3>Aspect Ratio</h3>
+              <select id="aspect-select" class="input-ctrl"></select>
+            </div>
+            <div class="panel-section">
+              <h3>Background Style</h3>
+              <label class="field-label">
+                <span>Type</span>
+                <select id="bg-kind-select" class="input-ctrl">
+                  <option value="solid">Solid Color</option>
+                  <option value="gradient">Linear Gradient</option>
+                  <option value="pattern">Pattern</option>
+                  <option value="blurred">Blurred Photo</option>
+                </select>
+              </label>
+              <div class="row-2">
+                <label class="field-label">
+                  <span>Color 1</span>
+                  <input id="bg-color-1" type="color" value="#FFFFFF" class="color-ctrl" />
+                </label>
+                <label class="field-label">
+                  <span>Color 2</span>
+                  <input id="bg-color-2" type="color" value="#E2E8F0" class="color-ctrl" />
+                </label>
+              </div>
+              <label class="field-label">
+                <span>Pattern</span>
+                <select id="bg-pattern-select" class="input-ctrl">
+                  <option value="dots">Dots</option>
+                  <option value="grid">Grid</option>
+                  <option value="diagonal">Diagonal Stripes</option>
+                  <option value="checker">Checker</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <!-- Text & Stickers Panel -->
+          <section id="panel-overlays" class="tab-panel">
+            <div class="panel-section">
+              <h3>Add Text Layer</h3>
+              <div class="row-inline">
+                <input id="new-text-input" type="text" class="input-ctrl" placeholder="Type caption..." />
+                <input id="new-text-color" type="color" value="#FFFFFF" class="color-ctrl" />
+              </div>
+              <div class="row-2" style="margin-top:8px;">
+                <button id="btn-add-text" type="button" class="btn-secondary">+ Add Text</button>
+                <button id="btn-delete-overlay" type="button" class="btn-ghost danger">Delete Selected</button>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h3>Stickers &amp; Watermark</h3>
+              <div class="sticker-grid">
+                <button id="stk-star" type="button" class="chip-btn">★ Star</button>
+                <button id="stk-heart" type="button" class="chip-btn">♥ Heart</button>
+                <button id="stk-tape" type="button" class="chip-btn">▭ Tape</button>
+                <button id="stk-pin" type="button" class="chip-btn">📍 Pin</button>
+                <button id="stk-sparkle" type="button" class="chip-btn">✦ Sparkle</button>
+                <button id="stk-date" type="button" class="chip-btn">2026 Stamp</button>
+              </div>
+              <label class="btn-secondary upload-label" style="margin-top:10px;">
+                Upload PNG Logo / Watermark
+                <input id="logo-upload-input" type="file" accept="image/*" hidden />
+              </label>
+            </div>
+          </section>
+
+          <!-- Custom Presets Panel -->
+          <section id="panel-presets" class="tab-panel">
+            <div class="panel-section">
+              <h3>Save Custom Preset</h3>
+              <input id="preset-name-input" type="text" class="input-ctrl" placeholder="e.g. IG Brand 4-Grid" />
+              <button id="btn-save-preset" type="button" class="btn-secondary" style="margin-top:8px;width:100%;">Save Current Layout &amp; Style</button>
+            </div>
+            <div class="panel-section">
+              <h3>Saved Presets</h3>
+              <div id="saved-presets-list"></div>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <!-- Center Stage: Multi-Collage Tabs + Interactive Canvas + Bottom Photo Tray -->
+      <section class="stage-column">
+        <div id="collage-tabs-bar" class="collage-tabs-bar"></div>
+        <div id="stage-dropzone" class="canvas-stage">
+          <canvas id="collage-canvas"></canvas>
+          <div class="stage-hint">
+            <span id="canvas-dimensions-badge">1200 × 1200 px</span>
+            <span>Drag dividers to resize • Double-click divider to equalize • Scroll to zoom cell</span>
+          </div>
+        </div>
+
+        <div class="photo-tray-bar">
+          <div class="tray-controls">
+            <label class="btn-primary btn-compact upload-label" title="Add Photos">
+              + Photos
+              <input id="photo-upload-input" type="file" accept="image/*" multiple hidden />
+            </label>
+            <select id="photo-sort-select" class="select-compact" title="Sort uploaded photos">
+              <option value="name_asc" selected>A–Z</option>
+              <option value="date_asc">Old–New</option>
+              <option value="date_desc">New–Old</option>
+            </select>
+            <select id="photos-per-collage-select" class="select-compact" title="Photos per collage">
+              <option value="2">2/pg</option>
+              <option value="3">3/pg</option>
+              <option value="4" selected>4/pg</option>
+              <option value="5">5/pg</option>
+              <option value="6">6/pg</option>
+              <option value="9">9/pg</option>
+            </select>
+            <button id="btn-auto-distribute" type="button" class="btn-secondary btn-compact" title="Auto-create & fill collages">Auto</button>
+          </div>
+          <div id="photo-tray" class="photo-tray"></div>
+        </div>
+      </section>
+
+      <!-- Right Inspector: Grid Geometry + Selected Cell -->
+      <aside class="right-inspector">
+        <div class="panel-section">
+          <h3>Grid &amp; Frame</h3>
+          <label class="slider-row">
+            <span>Spacing <strong id="gap-val">16px</strong></span>
+            <input id="gap-range" type="range" min="0" max="64" value="16" />
+          </label>
+          <label class="slider-row">
+            <span>Outer Margin <strong id="margin-val">24px</strong></span>
+            <input id="margin-range" type="range" min="0" max="96" value="24" />
+          </label>
+          <label class="slider-row">
+            <span>Corner Radius <strong id="radius-val">18px</strong></span>
+            <input id="radius-range" type="range" min="0" max="64" value="18" />
+          </label>
+          <label class="slider-row">
+            <span>Border <strong id="border-val">0px</strong></span>
+            <input id="border-range" type="range" min="0" max="20" value="0" />
+          </label>
+          <div class="row-2">
+            <label class="field-label">
+              <span>Border Color</span>
+              <input id="border-color" type="color" value="#FFFFFF" class="color-ctrl" />
+            </label>
+            <label class="field-label">
+              <span>Global Shape</span>
+              <select id="global-shape-select" class="input-ctrl"></select>
+            </label>
+          </div>
+          <label class="slider-row">
+            <span>Drop Shadow <strong id="shadow-val">0px</strong></span>
+            <input id="shadow-range" type="range" min="0" max="40" value="0" />
+          </label>
+        </div>
+
+        <div class="panel-section">
+          <h3>Selected Cell</h3>
+          <div class="row-2">
+            <button id="btn-split-h" type="button" class="btn-secondary">Split H ◫</button>
+            <button id="btn-split-v" type="button" class="btn-secondary">Split V ⊟</button>
+          </div>
+          <div class="row-2" style="margin-top:6px;">
+            <button id="btn-swap-mode" type="button" class="btn-ghost">⇄ Swap Cell</button>
+            <button id="btn-delete-cell" type="button" class="btn-ghost danger">Remove Cell</button>
+          </div>
+
+          <label class="field-label" style="margin-top:10px;">
+            <span>Cell Shape Override</span>
+            <select id="cell-shape-select" class="input-ctrl"></select>
+          </label>
+
+          <label class="slider-row">
+            <span>Zoom <strong id="cell-zoom-val">100%</strong></span>
+            <input id="cell-zoom-range" type="range" min="0.4" max="3.5" step="0.05" value="1" />
+          </label>
+          <label class="slider-row">
+            <span>Rotate <strong id="cell-rotate-val">0°</strong></span>
+            <input id="cell-rotate-range" type="range" min="-180" max="180" step="1" value="0" />
+          </label>
+          <div class="row-2">
+            <button id="btn-flip-x" type="button" class="btn-ghost">Flip H</button>
+            <button id="btn-flip-y" type="button" class="btn-ghost">Flip V</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3>Filters &amp; Tone</h3>
+          <div id="filter-presets-wrap" class="filter-chips"></div>
+          <label class="slider-row" style="margin-top:8px;">
+            <span>Brightness</span>
+            <input id="filter-brightness" type="range" min="50" max="160" value="100" />
+          </label>
+          <label class="slider-row">
+            <span>Contrast</span>
+            <input id="filter-contrast" type="range" min="50" max="160" value="100" />
+          </label>
+          <label class="slider-row">
+            <span>Saturation</span>
+            <input id="filter-saturate" type="range" min="0" max="200" value="100" />
+          </label>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    import init from '/pkg/collage_wasm.js';
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/collage-core",
+    "crates/collage-wasm",
+    "crates/collage-server",
+]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
